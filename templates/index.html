@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Fake News Detector · BoomLive NLP System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">AI</div>
+        <div>
+          <div class="brand-title">BoomLive FactGuard</div>
+          <div class="brand-sub">AI-Based Fake News Detection System · NLP Mini Project</div>
+        </div>
+      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="analyzer">Article Analyzer</button>
+        <button class="nav-tab" data-tab="metrics">Model &amp; Metrics</button>
+        <button class="nav-tab" data-tab="database">BoomLive Database ({{ metrics.total_scraped_articles }})</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Strip -->
+    <section class="hero-strip">
+      <div>
+        <h1>Classify Online News as Potentially Fake or Genuine</h1>
+        <p>
+          Trained exclusively on <strong>{{ metrics.total_scraped_articles }} articles</strong> scraped from
+          <a href="https://www.boomlive.in/" target="_blank" rel="noopener">boomlive.in</a>
+          using a <strong>{{ metrics.selected_model }}</strong> (Word + Character N-Gram TF-IDF) paired with
+          real-time BoomLive Fact-Check database cross-referencing.
+        </p>
+      </div>
+      <div class="hero-kpis">
+        <div class="kpi-pill">
+          <span class="kpi-val">{{ "%.1f"|format(metrics.models[metrics.selected_model].accuracy * 100) }}%</span>
+          <span class="kpi-lbl">5-Fold CV Accuracy</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-val">{{ "%.3f"|format(metrics.models[metrics.selected_model].roc_auc) }}</span>
+          <span class="kpi-lbl">ROC-AUC Score</span>
+        </div>
+        <div class="kpi-pill">
+          <span class="kpi-val">{{ metrics.labeled_samples }}</span>
+          <span class="kpi-lbl">Labeled Claims &amp; News</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: ANALYZER -->
+    <section id="tab-analyzer" class="tab-panel active">
+      <div class="analyzer-grid">
+        <div class="card input-card">
+          <div class="card-header">
+            <h2>Analyze News Text or Claim</h2>
+            <button id="clearBtn" class="btn-ghost" type="button">Clear</button>
+          </div>
+          <textarea
+            id="newsInput"
+            rows="7"
+            placeholder="Paste an online news article, viral WhatsApp forward, or headline to classify..."
+          ></textarea>
+          <div class="input-actions">
+            <span id="wordCounter" class="muted">0 words</span>
+            <button id="analyzeBtn" class="btn-primary" type="button">
+              <span class="btn-label">Analyze Credibility</span>
+            </button>
+          </div>
+
+          <div class="samples-box">
+            <div class="samples-title">Quick Test Samples from BoomLive:</div>
+            <div id="samplesGrid" class="samples-grid"></div>
+          </div>
+        </div>
+
+        <div class="card result-card" id="resultCard">
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>Ready to Classify</h3>
+            <p>Enter a headline, claim, or article on the left—or click any BoomLive test sample—to run the NLP classifier and cross-reference the BoomLive fact-check archive.</p>
+          </div>
+
+          <div id="loadingState" class="empty-state hidden">
+            <div class="spinner"></div>
+            <h3>Running NLP Ensemble...</h3>
+            <p>Extracting word/character n-grams, token weights, and BoomLive similarity matches.</p>
+          </div>
+
+          <div id="resultContent" class="hidden">
+            <div class="verdict-banner" id="verdictBanner">
+              <div>
+                <div class="verdict-eyebrow">NLP CLASSIFICATION VERDICT</div>
+                <div class="verdict-text" id="verdictText">—</div>
+              </div>
+              <div class="confidence-chip" id="confidenceChip">0% confidence</div>
+            </div>
+
+            <div class="prob-bars">
+              <div class="prob-row">
+                <div class="prob-meta">
+                  <span>Potentially Fake / Misleading</span>
+                  <strong id="fakeProbVal">0%</strong>
+                </div>
+                <div class="bar-track"><div id="fakeBar" class="bar-fill fake"></div></div>
+              </div>
+              <div class="prob-row">
+                <div class="prob-meta">
+                  <span>Likely Genuine / Credible</span>
+                  <strong id="genuineProbVal">0%</strong>
+                </div>
+                <div class="bar-track"><div id="genuineBar" class="bar-fill genuine"></div></div>
+              </div>
+            </div>
+
+            <div class="explain-grid">
+              <div class="sub-panel">
+                <h4>Fake-Leaning N-Grams</h4>
+                <div id="fakeSignals" class="token-list"></div>
+              </div>
+              <div class="sub-panel">
+                <h4>Genuine-Leaning N-Grams</h4>
+                <div id="genuineSignals" class="token-list"></div>
+              </div>
+            </div>
+
+            <div class="sub-panel" style="margin-top: 14px;">
+              <h4>Linguistic &amp; Stylistic Signals</h4>
+              <div id="linguisticCues" class="cues-row"></div>
+            </div>
+
+            <div class="sub-panel" style="margin-top: 14px;">
+              <h4>Closest Matches in BoomLive Database</h4>
+              <div id="kbMatches" class="matches-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: METRICS -->
+    <section id="tab-metrics" class="tab-panel">
+      <div class="metrics-grid">
+        <div class="card">
+          <h2>Model Evaluation Comparison (5-Fold Stratified CV)</h2>
+          <p class="muted" style="margin-bottom: 14px;">
+            Trained on {{ metrics.fake_samples }} verified Fake/Misleading claims (<code>ClaimReview</code>) and
+            {{ metrics.genuine_samples }} Genuine news/explainer/law articles from <code>boomlive.in</code>, with editorial framing prefixes stripped.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="modelComparisonBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Out-of-Fold Confusion Matrix</h2>
+          <p class="muted" style="margin-bottom: 14px;">{{ metrics.selected_model }} predictions across all {{ metrics.labeled_samples }} labeled items.</p>
+          <div id="confusionBox" class="confusion-grid"></div>
+
+          <h3 style="margin-top: 22px; font-size: 1rem;">Scraped BoomLive Sections ({{ metrics.total_scraped_articles }} total)</h3>
+          <div id="sectionBars" class="section-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATABASE -->
+    <section id="tab-database" class="tab-panel">
+      <div class="card">
+        <div class="db-toolbar">
+          <input id="dbSearch" type="search" placeholder="Search BoomLive headlines, claims, or topics..." />
+          <div class="db-filters">
+            <button class="filter-chip active" data-filter="all">All</button>
+            <button class="filter-chip" data-filter="fake">Fake / Misleading</button>
+            <button class="filter-chip" data-filter="genuine">Genuine Reporting</button>
+          </div>
+        </div>
+        <div id="dbMeta" class="muted" style="margin: 10px 0 14px;"></div>
+        <div id="dbList" class="db-list"></div>
+        <div class="pagination">
+          <button id="prevPageBtn" class="btn-ghost" type="button">← Previous</button>
+          <span id="pageIndicator" class="muted">Page 1 of 1</span>
+          <button id="nextPageBtn" class="btn-ghost" type="button">Next →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

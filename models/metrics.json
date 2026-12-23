@@ -1,0 +1,60 @@
+{
+  "trained_at": "2026-12-23T08:12:56.951249+00:00",
+  "source_site": "https://www.boomlive.in/",
+  "total_scraped_articles": 718,
+  "labeled_samples": 680,
+  "fake_samples": 317,
+  "genuine_samples": 363,
+  "cv_folds": 5,
+  "selected_model": "Soft-Voting NLP Ensemble",
+  "confusion_matrix": [
+    [
+      333,
+      30
+    ],
+    [
+      29,
+      288
+    ]
+  ],
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 0.9118,
+      "precision": 0.9007,
+      "recall": 0.9115,
+      "f1": 0.9058,
+      "roc_auc": 0.9675
+    },
+    "Calibrated LinearSVC": {
+      "accuracy": 0.9103,
+      "precision": 0.9127,
+      "recall": 0.8926,
+      "f1": 0.9022,
+      "roc_auc": 0.9661
+    },
+    "Complement Naive Bayes": {
+      "accuracy": 0.8971,
+      "precision": 0.8729,
+      "recall": 0.9115,
+      "f1": 0.8915,
+      "roc_auc": 0.9643
+    },
+    "Soft-Voting NLP Ensemble": {
+      "accuracy": 0.9132,
+      "precision": 0.906,
+      "recall": 0.9083,
+      "f1": 0.9067,
+      "roc_auc": 0.9673
+    }
+  },
+  "section_counts": {
+    "Fact Check": 336,
+    "Explainers": 171,
+    "Law": 127,
+    "News": 61,
+    "BOOM Research": 18,
+    "Decode Explains": 2,
+    "Digital State": 2,
+    "Politics": 1
+  }
+}
